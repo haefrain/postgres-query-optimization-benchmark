@@ -7,7 +7,7 @@
 
 🇬🇧 [English version](README.md)
 
-Un benchmark **reproducible** de optimización de queries en PostgreSQL sobre un dataset de pedidos de delivery de 1.5M+ filas. Quince escenarios reales emparejan una query lenta ingenua con su corrección idiomática; un harness en TypeScript corre ambas, captura el plan de `EXPLAIN (ANALYZE, BUFFERS)` del propio PostgreSQL y registra los números antes/después. Las mejoras no son afirmaciones — son una corrida registrada que regeneras en tres comandos.
+Un benchmark **reproducible** de optimización de queries en PostgreSQL sobre un dataset de pedidos de delivery de 1.5M+ filas. Quince escenarios reales emparejan una query lenta ingenua con su corrección idiomática; un harness en TypeScript corre ambas, captura el plan de `EXPLAIN (ANALYZE, BUFFERS)` del propio PostgreSQL y registra los números antes/después. Las mejoras no son afirmaciones — son una corrida registrada que puedes regenerar localmente.
 
 ## ¿Por qué existe?
 
@@ -71,10 +71,18 @@ Los índices especializados ganan en tamaño, no solo en tiempo (tabla `orders` 
 
 ## Arranque rápido
 
+**Requisitos previos:** Docker en ejecución con Compose v2 compatible con `--wait`, puerto `24060` libre en `127.0.0.1`, Node.js 22 (`.nvmrc`) y pnpm 11.5.3 (`package.json`).
+
+Desde la raíz del repo, en la misma terminal (Linux/WSL o macOS), exporta las variables de `.env`. Los scripts leen `DATABASE_URL` del entorno y el seed borra y recrea las tablas del benchmark.
+
 ```bash
-docker compose up -d        # PostgreSQL 16 con los settings documentados
+cp .env.example .env
+set -a
+. ./.env
+set +a
 pnpm install
-pnpm seed                   # dataset determinista de ~1.5M pedidos (~70s)
+docker compose up -d --wait # espera a que PostgreSQL 16 pase el healthcheck
+pnpm seed                   # dataset determinista de ~1.5M pedidos (unos minutos, según la máquina)
 pnpm benchmark              # corre todos los escenarios, imprime la tabla, escribe results/results.json
 ```
 
@@ -105,7 +113,10 @@ El dataset tiene sesgo realista para que las optimizaciones sean significativas:
 
 ```bash
 pnpm test                  # suites unitarias (parsing de planes, estadística, integridad del catálogo)
-docker compose up -d
+docker compose up -d --wait
+set -a
+. ./.env
+set +a
 pnpm test:integration      # harness contra Postgres real (auto-siembra pequeño, prueba un cambio de plan real)
 ```
 

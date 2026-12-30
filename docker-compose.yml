@@ -6,8 +6,7 @@ services:
       POSTGRES_PASSWORD: bench
       POSTGRES_DB: bench
     ports:
-      # 5434 on the host: 5432 is often a native postgres, 5433 may be another project
-      - '5434:5432'
+      - '127.0.0.1:24060:5432'
     # A benchmark needs realistic memory settings, not Postgres' tiny defaults.
     # These are passed as server flags so the numbers in the README are honest
     # about the configuration that produced them (documented in the methodology).

@@ -7,7 +7,7 @@
 
 🇪🇸 [Versión en español](README.es.md)
 
-A **reproducible** PostgreSQL query optimization benchmark over a 1.5M+ row delivery-orders dataset. Fifteen real-world scenarios each pair a naive slow query with its idiomatic fix; a TypeScript harness runs both, captures PostgreSQL's own `EXPLAIN (ANALYZE, BUFFERS)` plan, and records the before/after numbers. The speedups aren't claims — they're a recorded run you can regenerate in three commands.
+A **reproducible** PostgreSQL query optimization benchmark over a 1.5M+ row delivery-orders dataset. Fifteen real-world scenarios each pair a naive slow query with its idiomatic fix; a TypeScript harness runs both, captures PostgreSQL's own `EXPLAIN (ANALYZE, BUFFERS)` plan, and records the before/after numbers. The speedups aren't claims — they're a recorded run you can regenerate locally.
 
 ## Why this exists
 
@@ -71,10 +71,18 @@ Specialized indexes win on size, not just time (1.5M-row `orders`, `placed_at`):
 
 ## Quick start
 
+**Prerequisites:** Docker running with Compose v2 supporting `--wait`, port `24060` available on `127.0.0.1`, Node.js 22 (`.nvmrc`) and pnpm 11.5.3 (`package.json`).
+
+From the repo root, use the same terminal (Linux/WSL or macOS) to export the variables from `.env` and run the commands below. The scripts read `DATABASE_URL` from the environment and the seed drops and recreates the benchmark tables.
+
 ```bash
-docker compose up -d        # PostgreSQL 16 with the documented settings
+cp .env.example .env
+set -a
+. ./.env
+set +a
 pnpm install
-pnpm seed                   # deterministic ~1.5M order dataset (~70s)
+docker compose up -d --wait # waits for PostgreSQL 16 to pass its health check
+pnpm seed                   # deterministic ~1.5M order dataset (a few minutes, machine-dependent)
 pnpm benchmark              # runs all scenarios, prints the table, writes results/results.json
 ```
 
@@ -105,7 +113,10 @@ The dataset is realistically skewed so the optimizations are meaningful: status 
 
 ```bash
 pnpm test                  # unit suites (plan parsing, stats, catalog integrity)
-docker compose up -d
+docker compose up -d --wait
+set -a
+. ./.env
+set +a
 pnpm test:integration      # harness against real Postgres (self-seeds small, proves a real plan change)
 ```
 
